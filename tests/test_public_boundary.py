@@ -7,6 +7,24 @@ from test_scout import Client, item
 
 
 class BoundaryTests(unittest.TestCase):
+    def setUp(self):
+        reviewed = patch("scout.reviewed_connector", return_value="conn_1")
+        reviewed.start()
+        self.addCleanup(reviewed.stop)
+
+    def test_only_the_reviewed_connector_and_official_origin(self):
+        good = "http://sprite.internal/v1/gateway/github/conn_1"
+        for base in ("https://example.invalid", "https://gateway.example/api", good + "2", good.replace("http:", "https:")):
+            with self.subTest(base=base), self.assertRaises(RuntimeError):
+                self.discover(base)
+        for reviewed in ("", "conn_2"):
+            with patch("scout.reviewed_connector", return_value=reviewed), self.assertRaises(RuntimeError):
+                self.discover(good)
+        for candidates in ([{"gateway_base_url": good}, {"gateway_base_url": good}], [{"gateway_base_url": good + "2"}], ["x"]):
+            answer = {"match": "connected", "connector": {"gateway_base_url": good}, "candidates": candidates}
+            with patch("subprocess.check_output", return_value=json.dumps(answer)), self.assertRaises(RuntimeError):
+                Github("connector")
+
     def test_restriction_is_not_cleared_by_price(self):
         result = verify(Client(), preliminary(item(start_role_denied=True)))
         self.assertIn("restriction", result["reason"])
@@ -17,7 +35,7 @@ class BoundaryTests(unittest.TestCase):
             with self.subTest(meta=meta):
                 with patch("subprocess.check_output", return_value=json.dumps({
                     "match": "connected",
-                    "connector": {"gateway_base_url": "https://gateway.example/api"}
+                    "connector": {"gateway_base_url": "http://sprite.internal/v1/gateway/github/conn_1"}
                 })):
                     gh = Github("connector")
                 with patch.object(gh.opener, "open", return_value=io.BytesIO(json.dumps(meta).encode())) as op:
@@ -45,7 +63,7 @@ class BoundaryTests(unittest.TestCase):
 
     def test_connector_public_read_only(self):
         with patch("subprocess.check_output", return_value=json.dumps({
-            "match": "connected", "connector": {"gateway_base_url": "https://gateway.example/api"}
+            "match": "connected", "connector": {"gateway_base_url": "http://sprite.internal/v1/gateway/github/conn_1"}
         })):
             gh = Github("connector")
         public = {"visibility":"public", "private":False, "full_name":"org/repo"}
@@ -57,7 +75,7 @@ class BoundaryTests(unittest.TestCase):
             self.assertEqual(op.call_count, 2)
             for call in op.call_args_list:
                 req = call.args[0]
-                self.assertTrue(req.full_url.startswith("https://gateway.example/api/repos/org/repo"))
+                self.assertTrue(req.full_url.startswith("http://sprite.internal/v1/gateway/github/conn_1/repos/org/repo"))
                 self.assertEqual(req.get_method(), "GET")
                 self.assertFalse(req.has_header("Authorization"))
 
@@ -69,7 +87,7 @@ class BoundaryTests(unittest.TestCase):
 
     def test_sprites_2_internal_gateway_accepted(self):
         # Documented Sprites 2 form: plain HTTP on the Sprite-only host.
-        base = "http://sprite.internal/v1/gateway/github/conn_gh789abc012"
+        base = "http://sprite.internal/v1/gateway/github/conn_1"
         self.assertEqual(self.discover(base).base, base)
 
     def test_plain_http_only_for_github_gateway_path(self):

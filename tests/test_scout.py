@@ -31,8 +31,8 @@ class Tests(unittest.TestCase):
         x=item();x["sources"]=["title"]
         self.assertEqual(preliminary(x)["status"],"unverified")
     def test_connector_discovery(self):
-        with patch("subprocess.check_output",return_value='{"match":"connected","connector":{"gateway_base_url":"https://gateway.example/api"}}'):
-            self.assertEqual(Github("connector").base,"https://gateway.example/api")
+        with patch("scout.reviewed_connector",return_value="conn_1"),patch("subprocess.check_output",return_value='{"match":"connected","connector":{"gateway_base_url":"http://sprite.internal/v1/gateway/github/conn_1"}}'):
+            self.assertEqual(Github("connector").base,"http://sprite.internal/v1/gateway/github/conn_1")
     def test_connector_denied(self):
         with patch("subprocess.check_output",return_value='{"match":"restricted"}'):
             with self.assertRaises(RuntimeError): Github("connector")

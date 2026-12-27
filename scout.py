@@ -43,14 +43,15 @@ def allowed_repo(name):
 # Sprites 2 answers connector calls on this Sprite-only host over plain HTTP.
 SPRITE_GATEWAY = re.compile(r"http://sprite\.internal/v1/gateway/github/[A-Za-z0-9_-]+")
 
-def allowed_gateway(base):
-    if SPRITE_GATEWAY.fullmatch(base):
-        return True
-    p = urllib.parse.urlparse(base)
-    return bool(p.scheme == "https" and p.hostname
-                and not (p.username or p.password or p.query or p.fragment)
-                and p.hostname not in ("api.github.com", "github.com")
-                and not p.hostname.endswith(".github.com"))
+def reviewed_connector():
+    """The connector checked before installation. The launcher writes this file; without it nothing is read."""
+    path = Path(__file__).with_name("connector-id")
+    return path.read_text().strip() if path.is_file() else ""
+
+
+def allowed_gateway(base, connector):
+    return bool(connector and isinstance(base, str) and SPRITE_GATEWAY.fullmatch(base)
+                and base.rsplit("/", 1)[1] == connector)
 
 
 class Github:
@@ -65,11 +66,12 @@ class Github:
                 ["sprite-env", "connectors", "find", "github"], timeout=20, text=True, stderr=subprocess.DEVNULL))
             if result.get("match") != "connected":
                 raise RuntimeError("GitHub connector is not connected")
-            if len(result.get("candidates") or []) > 1:
-                raise RuntimeError("Select one GitHub connector for this Sprite")
             self.base = result["connector"]["gateway_base_url"].rstrip("/")
-            if not allowed_gateway(self.base):
-                raise RuntimeError("Invalid connector gateway URL")
+            if not allowed_gateway(self.base, reviewed_connector()):
+                raise RuntimeError("Not the reviewed connector gateway")
+            others = result.get("candidates") or []
+            if len(others) > 1 or any(not isinstance(c, dict) or c.get("gateway_base_url") != self.base for c in others):
+                raise RuntimeError("Select one GitHub connector for this Sprite")
         else:
             self.base = "https://api.github.com"
         self.opener = urllib.request.build_opener(NoRedirect())
