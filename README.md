@@ -2,6 +2,12 @@
 
 **Should I spend this afternoon on a bounty?** Grant Scout builds a shortlist for one developer and explains what still needs checking. It never claims an issue, comments, opens a PR, handles money, or treats a price label as proof of funding.
 
+**Built for Fly.io Hack-mas 2026.** It runs on a [Fly Sprite](https://fly.io/sprites/) and reads GitHub through a Sprites connector, so no GitHub token ever enters the Sprite.
+
+[40-second video](https://kelapa8.github.io/grant-scout/demo.mp4) · [Dated copy of a real run](https://kelapa8.github.io/grant-scout/)
+
+On 27 December 2026 the agent, on its Sprite, screened 151 public listings through the connector: 61 were only proposals, 6 issues were checked live, and it confirmed funding for none of them. That zero is the point: a price label is a lead, not money.
+
 ## Why use it?
 
 A public listing can still be a proposal, have an open PR, or require membership. Grant Scout reads the [public index](https://github.com/krishi-shah/dailybugbounties/blob/main/data/bounties.json), removes unavailable work and separates title-only rewards. It ranks leads using reported history, eligibility flags and a preference for tasks near $100. It checks up to six issues per run, including one proposal when possible.
