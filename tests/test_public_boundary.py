@@ -20,10 +20,15 @@ class BoundaryTests(unittest.TestCase):
         for reviewed in ("", "conn_2"):
             with patch("scout.reviewed_connector", return_value=reviewed), self.assertRaises(RuntimeError):
                 self.discover(good)
-        for candidates in (None, [], [{"gateway_base_url": good}, {"gateway_base_url": good}], [{"gateway_base_url": good + "2"}], ["x"]):
+        for candidates in ({}, "x", [{"gateway_base_url": good}, {"gateway_base_url": good + "2"}], [{"gateway_base_url": good + "2"}], ["x"], [None]):
             answer = {"match": "connected", "connector": {"gateway_base_url": good}, "candidates": candidates}
             with patch("subprocess.check_output", return_value=json.dumps(answer)), self.assertRaises(RuntimeError):
                 Github("connector")
+        # One connector has no runner-up; a provider that is only available has no gateway.
+        for extra in ({}, {"candidates": None}, {"candidates": []}, {"candidates": [{"gateway_base_url": good}]}, {"candidates": [{"provider": "gitlab"}]}):
+            answer = dict({"match": "connected", "connector": {"gateway_base_url": good}}, **extra)
+            with self.subTest(extra=extra), patch("subprocess.check_output", return_value=json.dumps(answer)):
+                self.assertEqual(Github("connector").base, good)
 
     def test_restriction_is_not_cleared_by_price(self):
         result = verify(Client(), preliminary(item(start_role_denied=True)))

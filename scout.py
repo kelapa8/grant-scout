@@ -69,9 +69,12 @@ class Github:
             self.base = result["connector"]["gateway_base_url"].rstrip("/")
             if not allowed_gateway(self.base, reviewed_connector()):
                 raise RuntimeError("Not the reviewed connector gateway")
+            # Fly lists only runner-ups here, so one connector gives none. No other usable one may appear.
             others = result.get("candidates")
-            if (not isinstance(others, list) or len(others) != 1 or not isinstance(others[0], dict)
-                    or others[0].get("gateway_base_url") != self.base):
+            if others is None:
+                others = []
+            if (not isinstance(others, list) or any(not isinstance(o, dict) for o in others)
+                    or any(o.get("gateway_base_url") not in (None, self.base) for o in others)):
                 raise RuntimeError("Select one GitHub connector for this Sprite")
         else:
             self.base = "https://api.github.com"
