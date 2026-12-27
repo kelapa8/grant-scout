@@ -1,3 +1,4 @@
+from pathlib import Path
 import unittest
 from unittest.mock import patch
 from scout import preliminary, verify
@@ -15,3 +16,9 @@ class Checks(unittest.TestCase):
             row = verify(Client(), preliminary(item()))
         self.assertIsNone(row["checked_at"])
         self.assertEqual(row["status"], "unverified")
+
+    def test_open_tab_does_not_keep_the_sprite_awake(self):
+        # Every request resets the Sprite's idle timer. Poll only until the first result, then stop.
+        page = (Path(__file__).resolve().parents[1] / "index.html").read_text()
+        self.assertNotIn("setInterval", page)
+        self.assertIn("if(!latest&&tries++<12)setTimeout(load,5000)", page)
