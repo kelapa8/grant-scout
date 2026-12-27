@@ -40,6 +40,19 @@ def allowed_repo(name):
                                       for part in (owner, repo))
 
 
+# Sprites 2 answers connector calls on this Sprite-only host over plain HTTP.
+SPRITE_GATEWAY = re.compile(r"http://sprite\.internal/v1/gateway/github/[A-Za-z0-9_-]+")
+
+def allowed_gateway(base):
+    if SPRITE_GATEWAY.fullmatch(base):
+        return True
+    p = urllib.parse.urlparse(base)
+    return bool(p.scheme == "https" and p.hostname
+                and not (p.username or p.password or p.query or p.fragment)
+                and p.hostname not in ("api.github.com", "github.com")
+                and not p.hostname.endswith(".github.com"))
+
+
 class Github:
     def __init__(self, mode):
         if mode not in ("connector", "public"):
@@ -55,9 +68,7 @@ class Github:
             if len(result.get("candidates") or []) > 1:
                 raise RuntimeError("Select one GitHub connector for this Sprite")
             self.base = result["connector"]["gateway_base_url"].rstrip("/")
-            p = urllib.parse.urlparse(self.base)
-            if (p.scheme != "https" or not p.hostname or p.username or p.password or p.query or p.fragment
-                    or p.hostname in ("api.github.com", "github.com") or p.hostname.endswith(".github.com")):
+            if not allowed_gateway(self.base):
                 raise RuntimeError("Invalid connector gateway URL")
         else:
             self.base = "https://api.github.com"

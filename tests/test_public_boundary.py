@@ -60,3 +60,24 @@ class BoundaryTests(unittest.TestCase):
                 self.assertTrue(req.full_url.startswith("https://gateway.example/api/repos/org/repo"))
                 self.assertEqual(req.get_method(), "GET")
                 self.assertFalse(req.has_header("Authorization"))
+
+    def discover(self, base):
+        with patch("subprocess.check_output", return_value=json.dumps({
+            "match": "connected", "connector": {"gateway_base_url": base}
+        })):
+            return Github("connector")
+
+    def test_sprites_2_internal_gateway_accepted(self):
+        # Documented Sprites 2 form: plain HTTP on the Sprite-only host.
+        base = "http://sprite.internal/v1/gateway/github/conn_gh789abc012"
+        self.assertEqual(self.discover(base).base, base)
+
+    def test_plain_http_only_for_github_gateway_path(self):
+        for base in ("http://sprite.internal", "http://sprite.internal/v1/gateway/slack/conn_1",
+                     "http://sprite.internal/v1/gateway/github", "http://sprite.internal:8080/v1/gateway/github/conn_1",
+                     "http://sprite.internal.example.com/v1/gateway/github/conn_1",
+                     "http://user@sprite.internal/v1/gateway/github/conn_1",
+                     "http://sprite.internal/v1/gateway/github/conn_1/../../slack/conn_2",
+                     "http://gateway.example/v1/gateway/github/conn_1"):
+            with self.subTest(base=base), self.assertRaises(RuntimeError):
+                self.discover(base)

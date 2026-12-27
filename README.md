@@ -23,13 +23,13 @@ The last command starts the [loopback dashboard](http://127.0.0.1:8080). Public 
 ## Private deployment on Sprites 2
 
 1. Confirm Fly **Free**, remaining allowance and capacity first. Stop if a card, paid organization, overage or upgrade is needed. Use one fresh private Sprite named `grant-scout`. Keep HTTP authentication set to `sprite`.
-2. Connect one GitHub account through Fly. Limit access to this Sprite and public reads. The gateway needs only the fixed index contents, public repository metadata, and public issue lookups by number via GET. Reject private or writable permissions. GitHub OAuth scope `public_repo` includes write access and is unsuitable. Do not pass credentials in environment variables, source files or build context.
+2. Connect one GitHub account through Fly. Limit access to this Sprite and public reads. The gateway needs only the fixed index contents, public repository metadata, and public issue lookups by number via GET. Authorize GitHub with no OAuth scopes, which is read-only access to public data. Reject any added scope: `public_repo` includes write access. Limit the connector policy to the name prefix `grant-scout` and the endpoint `/repos/*`. Do not pass credentials in environment variables, source files or build context.
 3. Transfer only the reviewed runtime and tests to a new directory. The service does not need a checkout, account credentials or a public URL. From that directory run `sh sprite-private.sh --register` on a Sprite with no existing http service. To check the connector without registration, use `sh sprite-private.sh`.
 4. Confirm the registered service using `sprite-env service status http`. Keep the URL private. The check reads the actual dashboard and API locally. To repeat against an existing service use `python3 -B verify_sprite.py 1970-01-01T00:00:00+00:00` inside its directory. This checks the latest recent scan. The initial installation requires a scan newer than registration.
 
 ## How to tell the connector worked
 
-Connector mode uses `sprite-env connectors find github`, then makes GET requests through the returned gateway. There is no automatic public fallback and no app-supplied Authorization header. Repository visibility is checked before issue reads. The owner's namespace is excluded. These checks supplement provider permissions. They cannot narrow a broad access grant on GitHub.
+Connector mode uses `sprite-env connectors find github`, then makes GET requests through the returned gateway. On Sprites 2 that is `http://sprite.internal/v1/gateway/github/...`, a host only the Sprite can reach; any other plain HTTP address is refused. There is no automatic public fallback and no app-supplied Authorization header. Repository visibility is checked before issue reads. The owner's namespace is excluded. These checks supplement provider permissions. They cannot narrow a broad access grant on GitHub.
 
 | Path | What it shows |
 | --- | --- |
