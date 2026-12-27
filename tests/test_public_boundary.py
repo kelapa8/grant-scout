@@ -20,7 +20,7 @@ class BoundaryTests(unittest.TestCase):
         for reviewed in ("", "conn_2"):
             with patch("scout.reviewed_connector", return_value=reviewed), self.assertRaises(RuntimeError):
                 self.discover(good)
-        for candidates in ([{"gateway_base_url": good}, {"gateway_base_url": good}], [{"gateway_base_url": good + "2"}], ["x"]):
+        for candidates in (None, [], [{"gateway_base_url": good}, {"gateway_base_url": good}], [{"gateway_base_url": good + "2"}], ["x"]):
             answer = {"match": "connected", "connector": {"gateway_base_url": good}, "candidates": candidates}
             with patch("subprocess.check_output", return_value=json.dumps(answer)), self.assertRaises(RuntimeError):
                 Github("connector")
@@ -35,7 +35,7 @@ class BoundaryTests(unittest.TestCase):
             with self.subTest(meta=meta):
                 with patch("subprocess.check_output", return_value=json.dumps({
                     "match": "connected",
-                    "connector": {"gateway_base_url": "http://sprite.internal/v1/gateway/github/conn_1"}
+                    "connector": {"gateway_base_url": "http://sprite.internal/v1/gateway/github/conn_1"}, "candidates": [{"gateway_base_url": "http://sprite.internal/v1/gateway/github/conn_1"}]
                 })):
                     gh = Github("connector")
                 with patch.object(gh.opener, "open", return_value=io.BytesIO(json.dumps(meta).encode())) as op:
@@ -63,7 +63,7 @@ class BoundaryTests(unittest.TestCase):
 
     def test_connector_public_read_only(self):
         with patch("subprocess.check_output", return_value=json.dumps({
-            "match": "connected", "connector": {"gateway_base_url": "http://sprite.internal/v1/gateway/github/conn_1"}
+            "match": "connected", "connector": {"gateway_base_url": "http://sprite.internal/v1/gateway/github/conn_1"}, "candidates": [{"gateway_base_url": "http://sprite.internal/v1/gateway/github/conn_1"}]
         })):
             gh = Github("connector")
         public = {"visibility":"public", "private":False, "full_name":"org/repo"}
@@ -81,7 +81,7 @@ class BoundaryTests(unittest.TestCase):
 
     def discover(self, base):
         with patch("subprocess.check_output", return_value=json.dumps({
-            "match": "connected", "connector": {"gateway_base_url": base}
+            "match": "connected", "connector": {"gateway_base_url": base}, "candidates": [{"gateway_base_url": base}]
         })):
             return Github("connector")
 
