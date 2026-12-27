@@ -29,3 +29,20 @@ class Readiness(unittest.TestCase):
             })):
                 with self.assertRaises(RuntimeError):
                     Github("connector")
+
+    def test_a_scan_is_due_right_after_a_long_suspension(self):
+        # A suspended Sprite resumes inside time.sleep, so only the wall clock shows the lost hours.
+        from scout import wait_until_due
+        now, naps = [1000.0], []
+        def nap(seconds):
+            naps.append(seconds)
+            now[0] += 86400 if len(naps) == 3 else seconds
+        wait_until_due(3600, clock=lambda: now[0], sleep=nap)
+        self.assertEqual(len(naps), 3)
+        naps.clear()
+        now[0] = 0
+        def plain(seconds):
+            naps.append(seconds)
+            now[0] += seconds
+        wait_until_due(12, clock=lambda: now[0], sleep=plain)
+        self.assertEqual(sum(naps), 12)

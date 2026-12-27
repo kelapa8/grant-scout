@@ -21,4 +21,4 @@ class Checks(unittest.TestCase):
         # Every request resets the Sprite's idle timer. Poll only until the first result, then stop.
         page = (Path(__file__).resolve().parents[1] / "index.html").read_text()
         self.assertNotIn("setInterval", page)
-        self.assertIn("if(!latest&&tries++<12)setTimeout(load,5000)", page)
+        self.assertIn("if(!current&&tries++<12)setTimeout(load,5000)", page)

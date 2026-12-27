@@ -260,11 +260,18 @@ def scan_health(view):
         return {"ready": False, "status": "missing evidence"}
 
 
+def wait_until_due(interval, clock=time.time, sleep=time.sleep):
+    """Follow the wall clock: a suspended Sprite stops the timer of one long sleep."""
+    due = clock() + interval
+    while clock() < due:
+        sleep(min(5, max(0.1, due - clock())))
+
+
 def serve(store,mode,limit,interval,port):
     def loop():
         while True:
             run_scan(store,mode,limit)
-            time.sleep(interval)
+            wait_until_due(interval)
     threading.Thread(target=loop,daemon=True).start()
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):

@@ -16,11 +16,11 @@
 </aside>
 <div class="toolbar"><b>Opportunity queue</b><select id="filter" aria-label="Filter opportunities"><option value="checked">Live checked</option><option value="review">Needs review</option><option value="all">All listings</option><option value="candidate">Pending verification</option><option value="proposal">Proposals</option><option value="excluded">Excluded</option></select></div><section id="results"></section><footer id="source"></footer>
 <script>
-let latest=null,tries=0;const $=id=>document.getElementById(id);
+let latest=null,current=false,tries=0;const $=id=>document.getElementById(id);
 function el(tag,content,cls){const n=document.createElement(tag);n.textContent=content;if(cls)n.className=cls;return n}
 function render(){const root=$('results');root.replaceChildren();if(!latest)return;const f=$('filter').value;let rows=latest.rows.filter(r=>f==='all'||(f==='checked'?r.checked_at:r.status===f));if(!rows.length)root.append(el('p','No listings match this filter.'));for(const r of rows){const card=el('article','');const left=el('div','');left.append(el('div',r.repo+' #'+r.number,'repo'));const a=el('a',r.title);a.href=r.url;a.target='_blank';a.rel='noopener noreferrer';left.append(a);card.append(left,el('div',new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:2}).format(r.amount),'price'));const detail=el('div','','details');detail.append(el('span',r.status==='review'?'Needs human review':r.status,'state '+r.status),el('p',r.reason),el('div',r.checked_at?'Live checked: '+new Date(r.checked_at).toLocaleString():'Index only. Not verified.','small'));card.append(detail);root.append(card)}}
 async function load(){try{const state=await(await fetch('/api/status')).json();latest=state.latest;if(!latest){$('evidence').hidden=true;$('mode').textContent='Waiting for scan';$('results').replaceChildren();$('source').replaceChildren();for(const id of ['total','checked','proposals','funding'])$(id).textContent='0';$('status').textContent=state.error||'Initial scan in progress.';return}$('mode').textContent=latest.mode==='connector'?'Sprite GitHub connector':'Public GitHub API · local test';
-const ready=state.verification?.ready===true;
+const ready=state.verification?.ready===true;current=ready;
 const reads=latest.reads||{};
 $('evidence').hidden=false;
 $('evidence').dataset.ready=ready?'yes':'no';
@@ -28,7 +28,7 @@ $('readiness').textContent=ready?'Connector check passed':(latest.mode==='public
 $('trace').textContent='Index reads: '+(reads.index||0)+' · Public repo checks: '+(reads.metadata||0)+' · Issue reads: '+(reads.issue||0)+' · Revision: '+(latest.source_sha||'unknown').slice(0,12);
 $('fresh').textContent='Index generated: '+(latest.index_generated||'unknown')+' · Review the latest maintainer comments before starting.';
 $('total').textContent=latest.rows.length;$('checked').textContent=latest.rows.filter(r=>r.checked_at).length;$('proposals').textContent=latest.counts.proposal||0;$('funding').textContent=latest.confirmed_funding;$('status').textContent=(state.error?'Last attempt failed; showing previous results. ':'Last successful scan: ')+new Date(latest.scanned_at).toLocaleString();$('source').replaceChildren(el('span','Source: '));const a=el('a','DailyBugBounties public index');a.href=latest.source;a.target='_blank';a.rel='noopener noreferrer';$('source').append(a,el('p','Amounts are listed rewards, not verified escrow. Review eligibility and payment terms before starting. The agent never submits work or pays fees.'));render()}catch(e){$('evidence').hidden=true;$('mode').textContent='Disconnected';$('status').textContent='Unable to refresh. Any visible results are from the previous request.'}
-// A request keeps the Sprite awake. Ask again only while the first scan is missing.
-finally{if(!latest&&tries++<12)setTimeout(load,5000)}}
+// A request keeps the Sprite awake. Ask again only while a scan is missing or out of date.
+finally{if(!current&&tries++<12)setTimeout(load,5000)}}
 $('filter').addEventListener('change',render);load()
 </script></main></body></html>
